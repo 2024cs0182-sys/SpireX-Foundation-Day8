@@ -1,0 +1,352 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Quiz Arena</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #e9edf5;
+            margin: 0;
+            padding: 25px 15px;
+            color: #202b45;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: 30px auto;
+        }
+
+        .heading {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .heading p {
+            color: #68738a;
+        }
+
+        .quiz-box {
+            background: white;
+            padding: 28px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+
+        .top-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            color: #65718a;
+            font-size: 14px;
+        }
+
+        .progress {
+            height: 8px;
+            background: #e6eaf1;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        #progressBar {
+            height: 100%;
+            width: 0%;
+            background: #536ee5;
+            transition: 0.3s;
+        }
+
+        #question {
+            font-size: 21px;
+            line-height: 1.4;
+            margin-bottom: 22px;
+        }
+
+        .answer {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 12px;
+            background: #f5f6fa;
+            border: 2px solid #e5e8ef;
+            border-radius: 9px;
+            text-align: left;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .answer:hover {
+            border-color: #536ee5;
+            background: #eef0ff;
+        }
+
+        .answer.selected {
+            border-color: #536ee5;
+            background: #e9edff;
+        }
+
+        .next-btn, .restart-btn {
+            background: #536ee5;
+            color: white;
+            border: none;
+            padding: 13px 25px;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            margin-top: 12px;
+        }
+
+        .next-btn:hover, .restart-btn:hover {
+            background: #354fc3;
+        }
+
+        .next-btn:disabled {
+            background: #aab3d8;
+            cursor: not-allowed;
+        }
+
+        #message {
+            margin-top: 15px;
+            font-weight: bold;
+            min-height: 20px;
+        }
+
+        #result {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        #result h2 {
+            color: #536ee5;
+        }
+
+        @media (max-width: 500px) {
+            .quiz-box {
+                padding: 20px;
+            }
+
+            #question {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <div class="heading">
+            <h1>Quiz Arena</h1>
+            <p>Think smart. Choose wisely. Test your knowledge!</p>
+        </div>
+
+        <div class="quiz-box" id="quizBox">
+
+            <div class="top-info">
+                <span id="questionCount">Question 1 of 5</span>
+                <span id="score">Score: 0</span>
+            </div>
+
+            <div class="progress">
+                <div id="progressBar"></div>
+            </div>
+
+            <h2 id="question"></h2>
+
+            <div id="answerArea"></div>
+
+            <p id="message"></p>
+
+            <button class="next-btn" id="nextBtn" disabled>
+                Next Question
+            </button>
+
+        </div>
+
+        <div id="result">
+            <h2>Quiz Completed!</h2>
+            <h1 id="finalScore"></h1>
+            <p id="finalMessage"></p>
+            <button class="restart-btn" id="restartBtn">
+                Try Again
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+
+        // Quiz questions and answers
+
+        const questions = [
+            {
+                question: "Which language is used to create the structure of a webpage?",
+                options: ["CSS", "HTML", "Java", "Python"],
+                answer: 1
+            },
+            {
+                question: "Which CSS property changes the text colour?",
+                options: ["margin", "padding", "color", "border"],
+                answer: 2
+            },
+            {
+                question: "Which keyword is used to declare a variable in JavaScript?",
+                options: ["let", "style", "print", "class"],
+                answer: 0
+            },
+            {
+                question: "Which method is used to handle click events?",
+                options: ["getElementById()", "addEventListener()", "innerText", "querySelector()"],
+                answer: 1
+            },
+            {
+                question: "Which HTML tag is used to create a button?",
+                options: ["<p>", "<h1>", "<button>", "<img>"],
+                answer: 2
+            }
+        ];
+
+        let currentQuestion = 0;
+        let totalScore = 0;
+        let selectedAnswer = -1;
+
+        const questionText = document.getElementById("question");
+        const answerArea = document.getElementById("answerArea");
+        const nextBtn = document.getElementById("nextBtn");
+        const message = document.getElementById("message");
+
+        // Display the current question
+
+        function showQuestion() {
+
+            selectedAnswer = -1;
+
+            let q = questions[currentQuestion];
+
+            document.getElementById("questionCount").innerText =
+                "Question " + (currentQuestion + 1) + " of " + questions.length;
+
+            document.getElementById("score").innerText =
+                "Score: " + totalScore;
+
+            questionText.innerText = q.question;
+
+            answerArea.innerHTML = "";
+
+            message.innerText = "";
+            nextBtn.disabled = true;
+
+            let progress = (currentQuestion / questions.length) * 100;
+
+            document.getElementById("progressBar").style.width =
+                progress + "%";
+
+            for (let i = 0; i < q.options.length; i++) {
+
+                let button = document.createElement("button");
+
+                button.innerText = q.options[i];
+                button.className = "answer";
+
+                button.addEventListener("click", function() {
+                    selectAnswer(i);
+                });
+
+                answerArea.appendChild(button);
+            }
+        }
+
+        // Select an answer
+
+        function selectAnswer(index) {
+
+            selectedAnswer = index;
+
+            let buttons = answerArea.querySelectorAll(".answer");
+
+            for (let i = 0; i < buttons.length; i++) {
+                buttons[i].classList.remove("selected");
+            }
+
+            buttons[index].classList.add("selected");
+
+            nextBtn.disabled = false;
+            message.innerText = "Answer selected!";
+            message.style.color = "#536ee5";
+        }
+
+        // Move to the next question
+
+        nextBtn.addEventListener("click", function() {
+
+            if (selectedAnswer === -1) {
+                message.innerText = "Please select an answer!";
+                return;
+            }
+
+            if (selectedAnswer === questions[currentQuestion].answer) {
+                totalScore++;
+            }
+
+            currentQuestion++;
+
+            if (currentQuestion < questions.length) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+
+        });
+
+        // Display the final result
+
+        function showResult() {
+
+            document.getElementById("quizBox").style.display = "none";
+            document.getElementById("result").style.display = "block";
+
+            document.getElementById("progressBar").style.width = "100%";
+
+            document.getElementById("finalScore").innerText =
+                totalScore + " / " + questions.length;
+
+            if (totalScore >= 4) {
+                document.getElementById("finalMessage").innerText =
+                    "Excellent! You did a great job.";
+            } else {
+                document.getElementById("finalMessage").innerText =
+                    "Good effort! Keep learning and try again.";
+            }
+        }
+
+        // Restart the quiz
+
+        document.getElementById("restartBtn").addEventListener("click", function() {
+
+            currentQuestion = 0;
+            totalScore = 0;
+            selectedAnswer = -1;
+
+            document.getElementById("quizBox").style.display = "block";
+            document.getElementById("result").style.display = "none";
+
+            showQuestion();
+        });
+
+        // Start the quiz
+
+        showQuestion();
+
+    </script>
+
+</body>
+</html>
